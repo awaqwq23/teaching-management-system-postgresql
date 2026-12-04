@@ -1,29 +1,501 @@
-# 自动化测试控制台摘要
+第 06 部分测试与优化实测记录
+执行日期 2026 年 12 月 4 日（北京时间）
+环境 PostgreSQL 16.16（Docker），Temurin JDK 21.0.7，Maven 3.9.16，pgJDBC 42.7.11
+两套测试分别运行 mvn -o -B -ntp verify
 
-命令：mvn -B -ntp verify
-日期：2026-11-18
-环境：PostgreSQL 16.16 本地实例；JDK 27 运行，Maven 以 --release 17 编译；pgJDBC 42.7.11
-说明：以下为实际控制台输出摘要，省略了含本地账户路径的构建路径行。
-
-[INFO] -------------------------------------------------------
+一、第 05 部分 CourseSelectionSystem 提交项目
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
-[INFO] Running cn.edu.coursework.ApplicationTest
-[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.517 s -- in cn.edu.coursework.ApplicationTest
-[INFO] Running cn.edu.coursework.CliTest
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.224 s -- in cn.edu.coursework.CliTest
-[INFO] Running cn.edu.coursework.DatabaseTest
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.126 s -- in cn.edu.coursework.DatabaseTest
-[INFO] 
+[INFO] Running ApplicationTest
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.306 s -- in ApplicationTest
+[INFO] Running CliTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.265 s -- in CliTest
+[INFO] Running DatabaseTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in DatabaseTest
+[INFO]
 [INFO] Results:
-[INFO] 
+[INFO]
 [INFO] Tests run: 29, Failures: 0, Errors: 0, Skipped: 0
-[INFO] 
-[INFO] 
-[INFO] --- jar:3.4.1:jar (default-jar) @ teaching-management-system ---
+[INFO]
+[INFO]
+[INFO] --- jar:3.5.0:jar (default-jar) @ teaching-management-system ---
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
-[INFO] Total time:  12.293 s
-[INFO] Finished at: 2026-11-18T13:00:56+08:00
+[INFO] Total time:  6.515 s
+[INFO] Finished at: 2026-12-04T21:58:27+08:00
 [INFO] ------------------------------------------------------------------------
+
+二、仓库根目录 Maven 项目
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.edu.coursework.ApplicationTest
+[INFO] Tests run: 26, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.959 s -- in cn.edu.coursework.ApplicationTest
+[INFO] Running cn.edu.coursework.CliTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.281 s -- in cn.edu.coursework.CliTest
+[INFO] Running cn.edu.coursework.DatabaseTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.027 s -- in cn.edu.coursework.DatabaseTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] --- jar:3.5.0:jar (default-jar) @ teaching-management-system ---
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  7.190 s
+[INFO] Finished at: 2026-12-04T21:58:36+08:00
+[INFO] ------------------------------------------------------------------------
+
+三、用例索引
+T01 至 T29 对应提交项目 tests/ 下的同名测试类，仓库根目录 src/test/java/cn/edu/coursework/ 提供相应用例。
+T30 对应仓库根目录的 ApplicationTest.java。
+T01  ApplicationTest.java  studentCrudRoundTrip
+T02  ApplicationTest.java  duplicateStudentNumberIsRejected
+T03  ApplicationTest.java  missingStudentReturnsEmpty
+T04  ApplicationTest.java  referencedStudentCannotBeDeleted
+T05  ApplicationTest.java  unknownDepartmentIsRejected
+T06  ApplicationTest.java  blankStudentNameIsRejected
+T07  ApplicationTest.java  sqlInjectionInputIsTreatedAsData
+T08  ApplicationTest.java  successfulEnrollmentUpdatesRecordAndCounter
+T09  ApplicationTest.java  duplicateEnrollmentDoesNotLeakCapacity
+T10  ApplicationTest.java  fullClassRejectsEnrollment
+T11  ApplicationTest.java  batchFailureRollsBackEarlierEnrollmentAndCounter
+T12  ApplicationTest.java  missingClassRollsBackWholeBatch
+T13  ApplicationTest.java  withdrawalReleasesCapacity
+T14  ApplicationTest.java  gradeAcceptsBothBoundaries
+T15  ApplicationTest.java  invalidGradeRollsBack
+T16  ApplicationTest.java  reportsJoinRealBusinessData
+T17  ApplicationTest.java  concurrentEnrollmentCannotOversellLastSeat
+T18  ApplicationTest.java  directCounterTamperingCannotCommit
+T19  ApplicationTest.java  capacityCannotBeLoweredBelowEnrollmentCount
+T20  ApplicationTest.java  enrollmentIdentityCannotBeChangedInPlace
+T21  ApplicationTest.java  semesterYearsMustBeConsecutive
+T22  ApplicationTest.java  admissionYearBoundariesAreEnforced
+T23  ApplicationTest.java  multipleMissingEmailsAreAllowed
+T24  ApplicationTest.java  creditBoundaryIsEnforced
+T25  ApplicationTest.java  sameCourseCanBeRetakenInAnotherClass
+T26  DatabaseTest.java  everyCoreTableHasAtLeastTenRows
+T27  DatabaseTest.java  invalidGradeIsRejected
+T28  CliTest.java  redirectedConsoleOutputUsesUtf8
+T29  CliTest.java  endOfInputExitsWithoutLooping
+T30  ApplicationTest.java  cliRunsJdbcWorkflowAndRecoversAfterRollback
+
+四、回滚与失败写入前后对照
+
+T09
+操作
+7 -> 1 -> 1 -> 0
+核验 SQL
+SELECT tc.class_id,tc.enrolled_count,count(e.student_id),count(*) FILTER (WHERE e.student_id=1) FROM teaching_classes tc LEFT JOIN enrollments e USING(class_id) WHERE tc.class_id=1 GROUP BY tc.class_id;
+执行前
+1 | 2 | 2 | 1
+实际反馈
+选择> 学生ID> 教学班ID（多个用英文逗号分隔）> 编号或选课记录重复
+执行后
+1 | 2 | 2 | 1
+
+T10
+操作
+7 -> 20 -> 12 -> 0
+核验 SQL
+SELECT tc.class_id, tc.capacity, tc.enrolled_count, count(e.student_id) AS actual_count, count(*) FILTER (WHERE e.student_id=20) AS student_20 FROM teaching_classes tc LEFT JOIN enrollments e USING (class_id) WHERE tc.class_id IN (1,12) GROUP BY tc.class_id ORDER BY tc.class_id;
+执行前
+1 | 30 | 2 | 2 | 0
+12 | 2 | 2 | 2 | 0
+实际反馈
+选择> 学生ID> 教学班ID（多个用英文逗号分隔）> 数据不符合业务规则，请检查成绩、名额、学期及必填内容
+执行后
+1 | 30 | 2 | 2 | 0
+12 | 2 | 2 | 2 | 0
+
+T11
+操作
+7 -> 20 -> 1,12 -> 0
+核验 SQL
+SELECT tc.class_id, tc.capacity, tc.enrolled_count, count(e.student_id) AS actual_count, count(*) FILTER (WHERE e.student_id=20) AS student_20 FROM teaching_classes tc LEFT JOIN enrollments e USING (class_id) WHERE tc.class_id IN (1,12) GROUP BY tc.class_id ORDER BY tc.class_id;
+执行前
+1 | 30 | 2 | 2 | 0
+12 | 2 | 2 | 2 | 0
+实际反馈
+选择> 学生ID> 教学班ID（多个用英文逗号分隔）> 数据不符合业务规则，请检查成绩、名额、学期及必填内容
+执行后
+1 | 30 | 2 | 2 | 0
+12 | 2 | 2 | 2 | 0
+
+T12
+操作
+7 -> 20 -> 1,999999 -> 0
+核验 SQL
+SELECT tc.class_id, tc.capacity, tc.enrolled_count, count(e.student_id) AS actual_count, count(*) FILTER (WHERE e.student_id=20) AS student_20 FROM teaching_classes tc LEFT JOIN enrollments e USING (class_id) WHERE tc.class_id IN (1,12) GROUP BY tc.class_id ORDER BY tc.class_id;
+执行前
+1 | 30 | 2 | 2 | 0
+12 | 2 | 2 | 2 | 0
+实际反馈
+选择> 学生ID> 教学班ID（多个用英文逗号分隔）> 关联记录不存在，或该记录仍被其他数据引用
+执行后
+1 | 30 | 2 | 2 | 0
+12 | 2 | 2 | 2 | 0
+
+T15
+操作
+9 -> 1 -> 1 -> 100.01 -> 0
+核验 SQL
+SELECT grade FROM enrollments WHERE student_id=1 AND class_id=1;
+执行前
+71.00
+实际反馈
+选择> 学生ID> 教学班ID> 成绩（0-100）> 数据不符合业务规则，请检查成绩、名额、学期及必填内容
+执行后
+71.00
+
+T18
+操作
+-c BEGIN -c UPDATE teaching_classes SET enrolled_count=0 WHERE class_id=1 -c COMMIT
+核验 SQL
+SELECT tc.class_id, tc.capacity, tc.enrolled_count, count(e.student_id) AS actual_count, count(*) FILTER (WHERE e.student_id=20) AS student_20 FROM teaching_classes tc LEFT JOIN enrollments e USING (class_id) WHERE tc.class_id IN (1,12) GROUP BY tc.class_id ORDER BY tc.class_id;
+执行前
+1 | 30 | 2 | 2 | 0
+12 | 2 | 2 | 2 | 0
+实际反馈
+BEGIN
+UPDATE 1
+ERROR:  23514: Enrollment count mismatch: class 1, cached 0, actual 2
+CONTEXT:  PL/pgSQL function verify_enrollment_count() line 12 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3913
+执行后
+1 | 30 | 2 | 2 | 0
+12 | 2 | 2 | 2 | 0
+
+T19
+操作
+-c UPDATE teaching_classes SET capacity=1 WHERE class_id=1
+核验 SQL
+SELECT tc.class_id, tc.capacity, tc.enrolled_count, count(e.student_id) AS actual_count, count(*) FILTER (WHERE e.student_id=20) AS student_20 FROM teaching_classes tc LEFT JOIN enrollments e USING (class_id) WHERE tc.class_id IN (1,12) GROUP BY tc.class_id ORDER BY tc.class_id;
+执行前
+1 | 30 | 2 | 2 | 0
+12 | 2 | 2 | 2 | 0
+实际反馈
+ERROR:  23514: new row for relation "teaching_classes" violates check constraint "teaching_classes_check"
+DETAIL:  Failing row contains (1, CLS2026001, 1, 1, 2026-2027-1, 1, 2).
+SCHEMA NAME:  public
+TABLE NAME:  teaching_classes
+CONSTRAINT NAME:  teaching_classes_check
+LOCATION:  ExecConstraints, execMain.c:2125
+执行后
+1 | 30 | 2 | 2 | 0
+12 | 2 | 2 | 2 | 0
+
+T20
+操作
+-c UPDATE enrollments SET class_id=2 WHERE student_id=1 AND class_id=1
+核验 SQL
+SELECT class_id FROM enrollments WHERE student_id=1 ORDER BY class_id;
+执行前
+1
+9
+实际反馈
+ERROR:  23514: Withdraw and enroll instead of changing enrollment identity
+CONTEXT:  PL/pgSQL function maintain_enrollment_count() line 18 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3913
+执行后
+1
+9
+
+T21
+操作
+-c UPDATE teaching_classes SET semester='2026-2028-1' WHERE class_id=1
+核验 SQL
+SELECT semester FROM teaching_classes WHERE class_id=1;
+执行前
+2026-2027-1
+实际反馈
+ERROR:  23514: new row for relation "teaching_classes" violates check constraint "teaching_classes_semester_check"
+DETAIL:  Failing row contains (1, CLS2026001, 1, 1, 2026-2028-1, 30, 2).
+SCHEMA NAME:  public
+TABLE NAME:  teaching_classes
+CONSTRAINT NAME:  teaching_classes_semester_check
+LOCATION:  ExecConstraints, execMain.c:2125
+执行后
+2026-2027-1
+
+T24
+操作
+10.0 with explicit rollback, then rejecting 10.1 and 0
+核验 SQL
+SELECT credits FROM courses WHERE course_id=1;
+执行前
+4.0
+实际反馈
+BEGIN
+UPDATE 1
+10.0
+ROLLBACK
+credits=10.1
+BEGIN
+ERROR:  23514: new row for relation "courses" violates check constraint "courses_credits_check"
+DETAIL:  Failing row contains (1, C001, 数据库系统, 10.1, 1).
+SCHEMA NAME:  public
+TABLE NAME:  courses
+CONSTRAINT NAME:  courses_credits_check
+LOCATION:  ExecConstraints, execMain.c:2125
+credits=0
+BEGIN
+ERROR:  23514: new row for relation "courses" violates check constraint "courses_credits_check"
+DETAIL:  Failing row contains (1, C001, 数据库系统, 0.0, 1).
+SCHEMA NAME:  public
+TABLE NAME:  courses
+CONSTRAINT NAME:  courses_credits_check
+LOCATION:  ExecConstraints, execMain.c:2125
+执行后
+4.0
+
+T27
+操作
+-c BEGIN -c UPDATE enrollments SET grade=101 -c COMMIT
+核验 SQL
+SELECT student_id, class_id, grade FROM enrollments ORDER BY student_id,class_id;
+执行前
+1 | 1 | 71.00
+1 | 9 | 91.00
+2 | 2 | 72.00
+2 | 10 | 92.00
+3 | 3 | 73.00
+3 | 11 | 93.00
+4 | 4 | NULL
+4 | 12 | NULL
+5 | 5 | 75.00
+6 | 6 | 76.00
+7 | 7 | 77.00
+8 | 8 | NULL
+9 | 9 | 79.00
+10 | 10 | 80.00
+11 | 11 | 81.00
+12 | 12 | NULL
+13 | 1 | 83.00
+14 | 2 | 84.00
+15 | 3 | 85.00
+16 | 4 | NULL
+17 | 5 | 87.00
+18 | 6 | 88.00
+19 | 7 | 89.00
+20 | 8 | NULL
+实际反馈
+BEGIN
+ERROR:  23514: new row for relation "enrollments" violates check constraint "enrollments_grade_check"
+DETAIL:  Failing row contains (1, 1, 2026-12-04 13:58:13.453926+00, 101.00).
+SCHEMA NAME:  public
+TABLE NAME:  enrollments
+CONSTRAINT NAME:  enrollments_grade_check
+LOCATION:  ExecConstraints, execMain.c:2125
+执行后
+1 | 1 | 71.00
+1 | 9 | 91.00
+2 | 2 | 72.00
+2 | 10 | 92.00
+3 | 3 | 73.00
+3 | 11 | 93.00
+4 | 4 | NULL
+4 | 12 | NULL
+5 | 5 | 75.00
+6 | 6 | 76.00
+7 | 7 | 77.00
+8 | 8 | NULL
+9 | 9 | 79.00
+10 | 10 | 80.00
+11 | 11 | 81.00
+12 | 12 | NULL
+13 | 1 | 83.00
+14 | 2 | 84.00
+15 | 3 | 85.00
+16 | 4 | NULL
+17 | 5 | 87.00
+18 | 6 | 88.00
+19 | 7 | 89.00
+20 | 8 | NULL
+
+T30
+操作
+JDBC batch rejection, valid enroll, grade 88.50, query and withdrawal
+核验 SQL
+SELECT tc.class_id, tc.capacity, tc.enrolled_count, count(e.student_id) AS actual_count, count(*) FILTER (WHERE e.student_id=20) AS student_20 FROM teaching_classes tc LEFT JOIN enrollments e USING (class_id) WHERE tc.class_id IN (1,12) GROUP BY tc.class_id ORDER BY tc.class_id;
+执行前
+1 | 30 | 2 | 2 | 0
+12 | 2 | 2 | 2 | 0
+实际反馈
+选择> 学生ID> 教学班ID（多个用英文逗号分隔）> 数据不符合业务规则，请检查成绩、名额、学期及必填内容
+选择> 学生ID> 教学班ID（多个用英文逗号分隔）> 选课成功，事务已提交
+Transcript[studentNo=S2026020, studentName=学生20, classCode=CLS2026001, courseName=数据库系统, teacherName=教师01, grade=88.50]
+选择> 学生ID> 教学班ID> 退课成功
+执行后
+1 | 30 | 2 | 2 | 0
+12 | 2 | 2 | 2 | 0
+
+五、sql/query.sql 八条查询的原始结果
+Q1: single-table condition and ordering
+student_no | student_name | admission_year
+S2026001 | 学生01 | 2026
+S2026002 | 学生02 | 2026
+S2026003 | 学生03 | 2026
+S2026004 | 学生04 | 2026
+S2026005 | 学生05 | 2026
+S2026006 | 学生06 | 2026
+S2026007 | 学生07 | 2026
+S2026008 | 学生08 | 2026
+S2026009 | 学生09 | 2026
+S2026010 | 学生10 | 2026
+S2026011 | 学生11 | 2026
+S2026012 | 学生12 | 2026
+S2026013 | 学生13 | 2026
+S2026014 | 学生14 | 2026
+S2026015 | 学生15 | 2026
+S2026016 | 学生16 | 2026
+S2026017 | 学生17 | 2026
+S2026018 | 学生18 | 2026
+S2026019 | 学生19 | 2026
+S2026020 | 学生20 | 2026
+(20 rows)
+Q2: course condition and ordering
+course_code | course_name | credits
+C001 | 数据库系统 | 4.0
+C002 | Java程序设计 | 4.0
+C003 | 高等数学 | 4.0
+(3 rows)
+Q3: INNER JOIN student enrollment transcript
+student_no | student_name | course_name | class_code | teacher_name | grade
+S2026001 | 学生01 | 数据库系统 | CLS2026001 | 教师01 | 71.00
+S2026001 | 学生01 | 大学语文 | CLS2026009 | 教师09 | 91.00
+(2 rows)
+Q4: LEFT JOIN includes students without enrollment
+student_no | student_name | class_count
+S2026001 | 学生01 | 2
+S2026002 | 学生02 | 2
+S2026003 | 学生03 | 2
+S2026004 | 学生04 | 2
+S2026005 | 学生05 | 1
+S2026006 | 学生06 | 1
+S2026007 | 学生07 | 1
+S2026008 | 学生08 | 1
+S2026009 | 学生09 | 1
+S2026010 | 学生10 | 1
+S2026011 | 学生11 | 1
+S2026012 | 学生12 | 1
+S2026013 | 学生13 | 1
+S2026014 | 学生14 | 1
+S2026015 | 学生15 | 1
+S2026016 | 学生16 | 1
+S2026017 | 学生17 | 1
+S2026018 | 学生18 | 1
+S2026019 | 学生19 | 1
+S2026020 | 学生20 | 1
+(20 rows)
+Q5: GROUP BY with HAVING
+course_code | course_name | enrollment_count | average_grade
+C001 | 数据库系统 | 4 | 82.00
+C002 | Java程序设计 | 4 | 78.00
+(2 rows)
+Q6: IN nested query
+student_no | student_name
+S2026001 | 学生01
+S2026003 | 学生03
+S2026011 | 学生11
+S2026013 | 学生13
+(4 rows)
+Q7: EXISTS nested query
+teacher_no | teacher_name
+T002 | 教师02
+T004 | 教师04
+T008 | 教师08
+(3 rows)
+Q8: complex business statistics across four tables
+department_code | department_name | course_count | class_count | enrollment_count | average_grade | pass_rate_percent
+D01 | 计算机学院 | 1 | 2 | 4 | 82.00 | 100.00
+D02 | 软件学院 | 1 | 2 | 4 | 78.00 | 100.00
+D03 | 数学学院 | 1 | 1 | 2 | 79.00 | 100.00
+D04 | 物理学院 | 1 | 1 | 2 | NULL | NULL
+D05 | 外语学院 | 1 | 1 | 2 | 81.00 | 100.00
+D06 | 经济学院 | 1 | 1 | 2 | 82.00 | 100.00
+D07 | 管理学院 | 1 | 1 | 2 | 83.00 | 100.00
+D08 | 法学院 | 1 | 1 | 2 | NULL | NULL
+D09 | 文学院 | 1 | 1 | 2 | 85.00 | 100.00
+D10 | 生命科学学院 | 1 | 1 | 2 | 86.00 | 100.00
+(10 rows)
+
+六、Q4 无选课学生边界验证
+在独立演示库的临时事务中新增 Q4_NOCLASS，运行相同查询文件，随后回滚。
+Q4: LEFT JOIN includes students without enrollment
+student_no | student_name | class_count
+Q4_NOCLASS | 无选课测试学生 | 0
+S2026001 | 学生01 | 2
+S2026002 | 学生02 | 2
+S2026003 | 学生03 | 2
+S2026004 | 学生04 | 2
+S2026005 | 学生05 | 1
+S2026006 | 学生06 | 1
+S2026007 | 学生07 | 1
+S2026008 | 学生08 | 1
+S2026009 | 学生09 | 1
+S2026010 | 学生10 | 1
+S2026011 | 学生11 | 1
+S2026012 | 学生12 | 1
+S2026013 | 学生13 | 1
+S2026014 | 学生14 | 1
+S2026015 | 学生15 | 1
+S2026016 | 学生16 | 1
+S2026017 | 学生17 | 1
+S2026018 | 学生18 | 1
+S2026019 | 学生19 | 1
+S2026020 | 学生20 | 1
+(21 rows)
+回滚后 Q4_NOCLASS 的行数为 0。
+
+七、JDBC 成绩单与教学班统计的完整输出
+高校教学管理系统 / PostgreSQL
+1 添加学生  2 查询学生  3 修改学生  4 删除学生
+5 学生成绩单  6 教学班统计  7 选课  8 退课  9 录入成绩  0 退出
+
+选择> 学号> 成绩单记录数=2
+Transcript[studentNo=S2026001, studentName=学生01, classCode=CLS2026001, courseName=数据库系统, teacherName=教师01, grade=71.00]
+Transcript[studentNo=S2026001, studentName=学生01, classCode=CLS2026009, courseName=大学语文, teacherName=教师09, grade=91.00]
+高校教学管理系统 / PostgreSQL
+1 添加学生  2 查询学生  3 修改学生  4 删除学生
+5 学生成绩单  6 教学班统计  7 选课  8 退课  9 录入成绩  0 退出
+
+选择> 学号> 成绩单记录数=0
+高校教学管理系统 / PostgreSQL
+1 添加学生  2 查询学生  3 修改学生  4 删除学生
+5 学生成绩单  6 教学班统计  7 选课  8 退课  9 录入成绩  0 退出
+
+选择> ClassStatistics[classCode=CLS2026001, courseName=数据库系统, teacherName=教师01, capacity=30, enrolledCount=2, averageGrade=77.00]
+ClassStatistics[classCode=CLS2026002, courseName=Java程序设计, teacherName=教师02, capacity=30, enrolledCount=2, averageGrade=78.00]
+ClassStatistics[classCode=CLS2026003, courseName=高等数学, teacherName=教师03, capacity=30, enrolledCount=2, averageGrade=79.00]
+ClassStatistics[classCode=CLS2026004, courseName=大学物理, teacherName=教师04, capacity=30, enrolledCount=2, averageGrade=null]
+ClassStatistics[classCode=CLS2026005, courseName=大学英语, teacherName=教师05, capacity=30, enrolledCount=2, averageGrade=81.00]
+ClassStatistics[classCode=CLS2026006, courseName=微观经济学, teacherName=教师06, capacity=30, enrolledCount=2, averageGrade=82.00]
+ClassStatistics[classCode=CLS2026007, courseName=管理学原理, teacherName=教师07, capacity=30, enrolledCount=2, averageGrade=83.00]
+ClassStatistics[classCode=CLS2026008, courseName=法学导论, teacherName=教师08, capacity=30, enrolledCount=2, averageGrade=null]
+ClassStatistics[classCode=CLS2026009, courseName=大学语文, teacherName=教师09, capacity=30, enrolledCount=2, averageGrade=85.00]
+ClassStatistics[classCode=CLS2026010, courseName=生命科学导论, teacherName=教师10, capacity=30, enrolledCount=2, averageGrade=86.00]
+ClassStatistics[classCode=CLS2026011, courseName=数据库系统, teacherName=教师01, capacity=30, enrolledCount=2, averageGrade=87.00]
+ClassStatistics[classCode=CLS2026012, courseName=Java程序设计, teacherName=教师02, capacity=2, enrolledCount=2, averageGrade=null]
+高校教学管理系统 / PostgreSQL
+1 添加学生  2 查询学生  3 修改学生  4 删除学生
+5 学生成绩单  6 教学班统计  7 选课  8 退课  9 录入成绩  0 退出
+
+选择>
+
+八、索引与执行计划
+indexname
+-----------------------
+ enrollments_pkey
+ idx_enrollments_class
+(2 rows)
+
+ANALYZE
+        QUERY PLAN
+--------------------------
+ Seq Scan on enrollments
+   Filter: (class_id = 1)
+(2 rows)
