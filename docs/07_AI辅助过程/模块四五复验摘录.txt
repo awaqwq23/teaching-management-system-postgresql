@@ -1,0 +1,19 @@
+2026-12-05　模块四、五复验摘录
+被测提交  8d70ffbb40de1b6ef116df7f5f80b67eacfc727f
+PostgreSQL 16.16 / Temurin JDK 17.0.21.1 / Maven 3.9.9
+
+模块四和模块五自带的建表、导入、verify.sql 和 query.sql 分别在空库中运行。
+Q1—Q8 各次返回行数  20、3、2、20、2、4、3、10
+
+模块五独立工程  mvn -B -ntp clean verify
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.31 s -- in ApplicationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.358 s -- in CliTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.201 s -- in DatabaseTest
+[INFO] Tests run: 29, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+命令行菜单（标准输出节录）
+选择> 学号> 成绩单记录数=2
+Transcript[studentNo=S2026001, studentName=学生01, classCode=CLS2026001, courseName=数据库系统, teacherName=教师01, grade=71.00]
+Transcript[studentNo=S2026001, studentName=学生01, classCode=CLS2026009, courseName=大学语文, teacherName=教师09, grade=91.00]
+选择> ClassStatistics[classCode=CLS2026001, courseName=数据库系统, teacherName=教师01, capacity=30, enrolledCount=2, averageGrade=77.00]
