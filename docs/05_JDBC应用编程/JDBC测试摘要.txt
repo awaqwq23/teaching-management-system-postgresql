@@ -1,0 +1,16 @@
+第五模块 JDBC 独立项目测试
+2026-12-02
+PostgreSQL 16.16 / pgJDBC 42.7.11
+Apache Maven 3.9.9
+Java version: 17.0.21.1, vendor: Eclipse Adoptium
+工作目录  Java项目源代码/CourseSelectionSystem
+命令  mvn -B -ntp clean verify
+
+[INFO] Running ApplicationTest
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.27 s -- in ApplicationTest
+[INFO] Running CliTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.216 s -- in CliTest
+[INFO] Running DatabaseTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.160 s -- in DatabaseTest
+[INFO] Tests run: 29, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
