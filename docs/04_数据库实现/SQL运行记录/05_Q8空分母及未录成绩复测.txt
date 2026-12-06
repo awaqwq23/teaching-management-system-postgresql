@@ -1,0 +1,35 @@
+事务内边界测试，执行当前 query.sql 中原样 Q8 SELECT。
+BEGIN;
+UPDATE enrollments SET grade=NULL; -- 24 rows
+Q8: complex business statistics across four tables
+ department_code | department_name | course_count | class_count | enrollment_count | average_grade | pass_rate_percent
+-----------------+-----------------+--------------+-------------+------------------+---------------+-------------------
+ D01             | 计算机学院      |            1 |           2 |                4 |               |
+ D02             | 软件学院        |            1 |           2 |                4 |               |
+ D03             | 数学学院        |            1 |           1 |                2 |               |
+ D04             | 物理学院        |            1 |           1 |                2 |               |
+ D05             | 外语学院        |            1 |           1 |                2 |               |
+ D06             | 经济学院        |            1 |           1 |                2 |               |
+ D07             | 管理学院        |            1 |           1 |                2 |               |
+ D08             | 法学院          |            1 |           1 |                2 |               |
+ D09             | 文学院          |            1 |           1 |                2 |               |
+ D10             | 生命科学学院    |            1 |           1 |                2 |               |
+(10 rows)
+
+UPDATE enrollments SET grade=60 WHERE (student_id,class_id)=(SELECT student_id,class_id FROM enrollments ORDER BY student_id,class_id LIMIT 1); -- 1 row
+Q8: complex business statistics across four tables
+ department_code | department_name | course_count | class_count | enrollment_count | average_grade | pass_rate_percent
+-----------------+-----------------+--------------+-------------+------------------+---------------+-------------------
+ D01             | 计算机学院      |            1 |           2 |                4 |         60.00 |            100.00
+ D02             | 软件学院        |            1 |           2 |                4 |               |
+ D03             | 数学学院        |            1 |           1 |                2 |               |
+ D04             | 物理学院        |            1 |           1 |                2 |               |
+ D05             | 外语学院        |            1 |           1 |                2 |               |
+ D06             | 经济学院        |            1 |           1 |                2 |               |
+ D07             | 管理学院        |            1 |           1 |                2 |               |
+ D08             | 法学院          |            1 |           1 |                2 |               |
+ D09             | 文学院          |            1 |           1 |                2 |               |
+ D10             | 生命科学学院    |            1 |           1 |                2 |               |
+(10 rows)
+
+ROLLBACK
