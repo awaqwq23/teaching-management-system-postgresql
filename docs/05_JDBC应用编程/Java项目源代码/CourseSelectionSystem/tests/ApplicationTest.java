@@ -112,9 +112,11 @@ class ApplicationTest {
 
     @Test
     void batchFailureRollsBackEarlierEnrollmentAndCounter() throws Exception {
-        assertThrows(SQLException.class, () -> enrollment.enroll(20, 1, 12));
-        assertEquals(0, scalar("SELECT count(*) FROM enrollments WHERE student_id=20 AND class_id=1"));
+        var error = assertThrows(SQLException.class, () -> enrollment.enroll(20, 1, 12));
+        assertEquals("23514", error.getSQLState());
+        assertEquals(0, scalar("SELECT count(*) FROM enrollments WHERE student_id=20 AND class_id IN (1, 12)"));
         assertEquals(2, scalar("SELECT enrolled_count FROM teaching_classes WHERE class_id=1"));
+        assertEquals(2, scalar("SELECT enrolled_count FROM teaching_classes WHERE class_id=12"));
     }
 
     @Test
@@ -153,11 +155,16 @@ class ApplicationTest {
         var teachers = new TeacherDAO();
         var transcript = courses.transcript("S2026001");
         assertEquals(2, transcript.size());
-        assertEquals("数据库系统", transcript.get(0).courseName());
-        assertEquals("教师01", transcript.get(0).teacherName());
+        assertEquals(new CourseDAO.Transcript("S2026001", "学生01", "CLS2026001",
+                "数据库系统", "教师01", new BigDecimal("71.00")), transcript.get(0));
+        assertEquals(new CourseDAO.Transcript("S2026001", "学生01", "CLS2026009",
+                "大学语文", "教师09", new BigDecimal("91.00")), transcript.get(1));
         var classes = teachers.classStatistics();
         assertEquals(12, classes.size());
-        assertEquals(2, classes.get(0).enrolledCount());
+        assertEquals(new TeacherDAO.ClassStatistics("CLS2026001", "数据库系统", "教师01", 30, 2,
+                new BigDecimal("77.00")), classes.get(0));
+        assertEquals(new TeacherDAO.ClassStatistics("CLS2026012", "Java程序设计", "教师02", 2, 2, null),
+                classes.get(11));
         assertTrue(courses.transcript("UNKNOWN").isEmpty());
     }
 
