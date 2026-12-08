@@ -1,0 +1,50 @@
+erDiagram
+    departments ||--o{ students : "L1 归属"
+    departments ||--o{ teachers : "L2 归属"
+    departments ||--o{ courses : "L3 开设"
+    courses ||--o{ teaching_classes : "L5 开课"
+    teachers ||--o{ teaching_classes : "L4 授课"
+    students ||--o{ enrollments : "L6 选课"
+    teaching_classes ||--o{ enrollments : "L6 被选"
+
+    departments {
+        bigint department_id PK
+        varchar department_code UK
+        varchar department_name UK
+    }
+    students {
+        bigint student_id PK
+        varchar student_no UK
+        varchar student_name
+        bigint department_id FK
+        varchar email UK
+        smallint admission_year
+    }
+    teachers {
+        bigint teacher_id PK
+        varchar teacher_no UK
+        varchar teacher_name
+        bigint department_id FK
+    }
+    courses {
+        bigint course_id PK
+        varchar course_code UK
+        varchar course_name
+        numeric credits
+        bigint department_id FK
+    }
+    teaching_classes {
+        bigint class_id PK
+        varchar class_code UK
+        bigint course_id FK
+        bigint teacher_id FK
+        varchar semester
+        integer capacity
+        integer enrolled_count
+    }
+    enrollments {
+        bigint student_id PK_FK
+        bigint class_id PK_FK
+        timestamptz enrolled_at
+        numeric grade
+    }
